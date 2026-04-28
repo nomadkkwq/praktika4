@@ -1,0 +1,70 @@
+{% extends 'hotel/base.html' %}
+
+{% block auth_content %}
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#08090f;position:relative;overflow:hidden;">
+
+    <!-- Grid bg -->
+    <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(240,180,41,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(240,180,41,.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;"></div>
+
+    <!-- Glow -->
+    <div style="position:absolute;top:-100px;left:50%;transform:translateX(-50%);width:600px;height:400px;background:radial-gradient(ellipse,rgba(240,180,41,.05) 0%,transparent 65%);pointer-events:none;"></div>
+
+    <div style="width:390px;position:relative;z-index:1;">
+
+        <!-- Logo -->
+        <div style="text-align:center;margin-bottom:30px;">
+            <div style="width:52px;height:52px;background:var(--gold,#f0b429);border-radius:13px;display:inline-flex;align-items:center;justify-content:center;font-size:21px;color:#08090f;margin-bottom:12px;">
+                <i class="fa-solid fa-gem"></i>
+            </div>
+            <div style="font-size:19px;font-weight:700;color:#d8e0f0;letter-spacing:-.3px;">
+                Hotel<span style="color:#f0b429;">Stats</span>
+            </div>
+            <div style="color:#525f7f;font-size:12px;margin-top:3px;">Аналитика бронирований</div>
+        </div>
+
+        <!-- Form card -->
+        <div style="background:#0e1118;border:1px solid #141b28;border-radius:14px;padding:28px;">
+            <div style="margin-bottom:22px;">
+                <div style="font-size:15px;font-weight:600;color:#d8e0f0;margin-bottom:3px;">Войти в систему</div>
+                <div style="font-size:12px;color:#525f7f;">Управление отельной аналитикой</div>
+            </div>
+
+            {% if form.errors %}
+            <div style="padding:9px 12px;background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.18);border-radius:7px;color:#f43f5e;font-size:12.5px;display:flex;align-items:center;gap:7px;margin-bottom:16px;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size:12px;"></i> Неверный логин или пароль
+            </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div style="margin-bottom:14px;">
+                    <label style="display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#2c3448;margin-bottom:6px;">Логин</label>
+                    <input type="text" name="username" autofocus required
+                        style="width:100%;background:#131720;border:1px solid #141b28;border-radius:7px;color:#d8e0f0;font-size:13.5px;padding:9px 12px;outline:none;font-family:inherit;"
+                        placeholder="Введите логин"
+                        onfocus="this.style.borderColor='rgba(240,180,41,.4)'"
+                        onblur="this.style.borderColor='#141b28'">
+                </div>
+                <div style="margin-bottom:22px;">
+                    <label style="display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#2c3448;margin-bottom:6px;">Пароль</label>
+                    <input type="password" name="password" required
+                        style="width:100%;background:#131720;border:1px solid #141b28;border-radius:7px;color:#d8e0f0;font-size:13.5px;padding:9px 12px;outline:none;font-family:inherit;"
+                        placeholder="Введите пароль"
+                        onfocus="this.style.borderColor='rgba(240,180,41,.4)'"
+                        onblur="this.style.borderColor='#141b28'">
+                </div>
+                <button type="submit"
+                    style="width:100%;background:#f0b429;color:#08090f;border:none;border-radius:8px;padding:10px;font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s;"
+                    onmouseover="this.style.background='#d99f20'"
+                    onmouseout="this.style.background='#f0b429'">
+                    <i class="fa-solid fa-right-to-bracket" style="font-size:13px;"></i> Войти
+                </button>
+            </form>
+        </div>
+
+        <div style="text-align:center;margin-top:18px;font-size:11px;color:#2c3448;">
+            HotelStats &bull; Аналитика бронирований &bull; Казахстан 2024
+        </div>
+    </div>
+</div>
+{% endblock %}

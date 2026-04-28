@@ -1,0 +1,180 @@
+{% extends 'hotel/base.html' %}
+{% block title %}Бронирования{% endblock %}
+
+{% block content %}
+<div class="ph">
+    <div>
+        <div class="ph-title">Бронирования</div>
+        <div class="ph-sub">Все записи с фильтрами, поиском и пагинацией</div>
+    </div>
+    <a href="{% url 'booking_add' %}" class="btn-g">
+        <i class="fa-solid fa-plus" style="font-size:11px;"></i> Новое бронирование
+    </a>
+</div>
+
+<!-- Filter bar -->
+<form method="get" class="fb">
+    <div class="fg" style="flex:2;min-width:180px;position:relative;">
+        <label>Поиск гостя / отеля</label>
+        <input type="text" name="q" id="guestSearch" value="{{ search }}" class="fi"
+               placeholder="Имя, email, отель..." autocomplete="off">
+        <div id="guestDrop" style="display:none;position:absolute;top:100%;left:0;right:0;background:#131720;border:1px solid #1f2d44;border-radius:7px;z-index:50;margin-top:3px;overflow:hidden;"></div>
+    </div>
+    <div class="fg">
+        <label>Статус</label>
+        <select name="status" class="fi" style="min-width:140px;">
+            <option value="">Все статусы</option>
+            {% for val,lbl in status_choices %}
+            <option value="{{ val }}" {% if status_f == val %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="fg">
+        <label>Источник</label>
+        <select name="source" class="fi">
+            <option value="">Все источники</option>
+            {% for val,lbl in source_choices %}
+            <option value="{{ val }}" {% if source_f == val %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="fg">
+        <label>Сезон</label>
+        <select name="season" class="fi">
+            <option value="">Все сезоны</option>
+            {% for val,lbl in season_choices %}
+            <option value="{{ val }}" {% if season_f == val %}selected{% endif %}>{{ lbl }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="fg">
+        <label>Отель</label>
+        <select name="hotel" class="fi">
+            <option value="">Все отели</option>
+            {% for h in hotels %}
+            <option value="{{ h.pk }}" {% if hotel_f == h.pk|stringformat:"s" %}selected{% endif %}>{{ h.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div style="display:flex;gap:6px;align-items:flex-end;">
+        <button type="submit" class="btn-g" style="height:36px;">
+            <i class="fa-solid fa-filter" style="font-size:11px;"></i> Фильтр
+        </button>
+        <a href="{% url 'bookings_list' %}" class="btn-out" style="height:36px;">
+            <i class="fa-solid fa-xmark" style="font-size:11px;"></i>
+        </a>
+    </div>
+</form>
+
+<!-- Counter -->
+<div style="color:var(--muted);font-size:12px;margin-bottom:10px;">
+    Найдено: <strong style="color:var(--text);">{{ page_obj.paginator.count }}</strong> бронирований
+</div>
+
+<!-- Table -->
+<div class="card-d">
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Гость</th>
+                    <th>Отель</th>
+                    <th>Номер</th>
+                    <th>Заезд</th>
+                    <th>Выезд</th>
+                    <th>Ночей</th>
+                    <th>Цена/ночь</th>
+                    <th>Итого</th>
+                    <th>Сезон</th>
+                    <th>Источник</th>
+                    <th>Статус</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in page_obj %}
+                <tr>
+                    <td style="color:var(--hint);font-size:12px;">{{ forloop.counter|add:page_obj.start_index|add:"-1" }}</td>
+                    <td style="font-weight:500;color:var(--text);white-space:nowrap;font-size:13px;">{{ b.guest.full_name }}</td>
+                    <td style="font-size:12px;color:var(--muted);white-space:nowrap;">{{ b.room_type.hotel.name }}</td>
+                    <td style="font-size:11.5px;color:var(--hint);">{{ b.room_type.get_category_display }}</td>
+                    <td style="font-size:12px;white-space:nowrap;color:var(--muted);">{{ b.check_in|date:"d.m.Y" }}</td>
+                    <td style="font-size:12px;white-space:nowrap;color:var(--muted);">{{ b.check_out|date:"d.m.Y" }}</td>
+                    <td style="color:var(--muted);font-size:12px;text-align:center;">{{ b.nights }}</td>
+                    <td><span class="money" style="font-size:12px;">{{ b.price_per_night|floatformat:0 }}</span></td>
+                    <td><span class="money">{{ b.total_amount|floatformat:0 }} ₸</span></td>
+                    <td>
+                        {% if b.season == 'high' %}
+                            <span style="font-size:11px;font-weight:600;color:#f0b429;">▲ Высокий</span>
+                        {% elif b.season == 'mid' %}
+                            <span style="font-size:11px;font-weight:600;color:#60a5fa;">— Средний</span>
+                        {% else %}
+                            <span style="font-size:11px;font-weight:600;color:#525f7f;">▼ Низкий</span>
+                        {% endif %}
+                    </td>
+                    <td><span class="src src-{{ b.source }}">{{ b.get_source_display }}</span></td>
+                    <td><span class="sb sb-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                    <td style="white-space:nowrap;">
+                        <a href="{% url 'booking_edit' b.pk %}" class="btn-sm-e"><i class="fa-solid fa-pen" style="font-size:10px;"></i></a>
+                        <a href="{% url 'booking_delete' b.pk %}" class="btn-sm-d" style="margin-left:4px;"><i class="fa-solid fa-trash" style="font-size:10px;"></i></a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="13" class="empty-s"><i class="fa-solid fa-bed"></i>Бронирования не найдены</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="pag">
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ search }}&status={{ status_f }}&source={{ source_f }}&season={{ season_f }}&hotel={{ hotel_f }}">
+            <i class="fa-solid fa-chevron-left" style="font-size:11px;"></i>
+        </a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+            <span class="cur">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&q={{ search }}&status={{ status_f }}&source={{ source_f }}&season={{ season_f }}&hotel={{ hotel_f }}">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ search }}&status={{ status_f }}&source={{ source_f }}&season={{ season_f }}&hotel={{ hotel_f }}">
+            <i class="fa-solid fa-chevron-right" style="font-size:11px;"></i>
+        </a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const inp = document.getElementById('guestSearch');
+const drop = document.getElementById('guestDrop');
+let tmr;
+
+inp.addEventListener('input', function() {
+    clearTimeout(tmr);
+    const v = this.value.trim();
+    if (v.length < 2) { drop.style.display = 'none'; return; }
+    tmr = setTimeout(() => {
+        fetch(`{% url 'api_search_guests' %}?q=${encodeURIComponent(v)}`)
+            .then(r => r.json()).then(data => {
+                if (!data.results.length) { drop.style.display = 'none'; return; }
+                drop.innerHTML = data.results.map(g =>
+                    `<div onclick="inp.value='${g.label.split('(')[0].trim()}';drop.style.display='none';"
+                          style="padding:8px 12px;cursor:pointer;font-size:12.5px;color:#d8e0f0;border-bottom:1px solid #141b28;"
+                          onmouseover="this.style.background='#181e2b'" onmouseout="this.style.background=''">${g.label}</div>`
+                ).join('');
+                drop.style.display = 'block';
+            });
+    }, 280);
+});
+document.addEventListener('click', e => { if (!inp.contains(e.target)) drop.style.display = 'none'; });
+</script>
+{% endblock %}

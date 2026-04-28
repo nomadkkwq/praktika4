@@ -1,0 +1,29 @@
+{% extends 'hotel/base.html' %}
+{% block title %}Удалить бронирование{% endblock %}
+
+{% block content %}
+<div style="max-width:480px;margin:0 auto;">
+    <div class="form-panel" style="text-align:center;">
+        <div style="font-size:28px;color:#f43f5e;margin-bottom:14px;opacity:.8;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;">Удалить бронирование?</div>
+        <div style="color:var(--muted);font-size:13px;margin-bottom:20px;">Это действие нельзя отменить.</div>
+
+        <div style="background:var(--bg-up);border:1px solid var(--line);border-radius:8px;padding:14px 16px;text-align:left;margin-bottom:22px;font-size:13px;line-height:2;">
+            <span style="color:var(--hint);">Гость:</span> <strong style="color:var(--text);">{{ booking.guest.full_name }}</strong><br>
+            <span style="color:var(--hint);">Отель:</span> <span style="color:var(--muted);">{{ booking.room_type.hotel.name }}</span><br>
+            <span style="color:var(--hint);">Заезд:</span> <span style="color:var(--muted);">{{ booking.check_in|date:"d.m.Y" }} — {{ booking.check_out|date:"d.m.Y" }}</span><br>
+            <span style="color:var(--hint);">Сумма:</span> <span class="money">{{ booking.total_amount|floatformat:0 }} ₸</span>
+        </div>
+
+        <form method="post" style="display:flex;gap:8px;justify-content:center;">
+            {% csrf_token %}
+            <button type="submit" class="btn-sm-d" style="padding:7px 16px;font-size:13px;">
+                <i class="fa-solid fa-trash"></i> Да, удалить
+            </button>
+            <a href="{% url 'bookings_list' %}" class="btn-out">Отмена</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

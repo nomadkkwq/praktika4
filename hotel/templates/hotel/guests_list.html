@@ -1,0 +1,51 @@
+{% extends 'hotel/base.html' %}
+{% block title %}Гости{% endblock %}
+
+{% block content %}
+<div class="ph">
+    <div><div class="ph-title">Гости</div><div class="ph-sub">{{ page_obj.paginator.count }} зарегистрировано</div></div>
+</div>
+
+<form method="get" style="margin-bottom:14px;display:flex;gap:8px;">
+    <input type="text" name="q" value="{{ search }}" class="fi" style="max-width:300px;" placeholder="Поиск по имени или email...">
+    <button type="submit" class="btn-g" style="height:36px;"><i class="fa-solid fa-magnifying-glass" style="font-size:11px;"></i></button>
+    {% if search %}<a href="{% url 'guests_list' %}" class="btn-out" style="height:36px;">Сбросить</a>{% endif %}
+</form>
+
+<div class="card-d">
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr><th>#</th><th>ФИО</th><th>Email</th><th>Телефон</th><th>Страна</th><th>Броней</th><th>Потрачено</th><th>С нами с</th></tr>
+            </thead>
+            <tbody>
+                {% for g in page_obj %}
+                <tr>
+                    <td style="color:var(--hint);font-size:12px;">{{ forloop.counter }}</td>
+                    <td style="font-weight:500;color:var(--text);">{{ g.full_name }}</td>
+                    <td style="font-size:12px;color:var(--muted);">{{ g.email }}</td>
+                    <td style="font-size:12px;color:var(--hint);">{{ g.phone|default:"—" }}</td>
+                    <td style="font-size:12px;color:var(--muted);">{{ g.get_country_display }}</td>
+                    <td style="text-align:center;color:var(--muted);">{{ g.booking_count }}</td>
+                    <td><span class="money">{{ g.total_spent|default:0|floatformat:0 }} ₸</span></td>
+                    <td style="font-size:12px;color:var(--hint);">{{ g.created_at|date:"d.m.Y" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="empty-s"><i class="fa-solid fa-user-slash"></i>Гости не найдены</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="pag">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ search }}"><i class="fa-solid fa-chevron-left" style="font-size:11px;"></i></a>{% endif %}
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}<span class="cur">{{ num }}</span>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}<a href="?page={{ num }}&q={{ search }}">{{ num }}</a>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ search }}"><i class="fa-solid fa-chevron-right" style="font-size:11px;"></i></a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

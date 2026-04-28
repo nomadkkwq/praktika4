@@ -1,0 +1,275 @@
+{% extends 'hotel/base.html' %}
+{% block title %}Аналитика{% endblock %}
+
+{% block content %}
+<div class="ph">
+    <div>
+        <div class="ph-title">Панель аналитики</div>
+        <div class="ph-sub">Статистика бронирований, средний чек и сезонные колебания</div>
+    </div>
+</div>
+
+<!-- KPI карточки -->
+<div class="sg">
+    <div class="sc">
+        <div class="sc-bar" style="background:#f0b429;"></div>
+        <div class="sc-lbl">Всего броней</div>
+        <div class="sc-val">{{ total_bookings }}</div>
+        <div class="sc-sub">В базе данных</div>
+        <i class="fa-solid fa-bed sc-ico"></i>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#2dd4bf;"></div>
+        <div class="sc-lbl">Общая выручка</div>
+        <div class="sc-val" style="font-size:18px;">{{ total_revenue|floatformat:0 }} ₸</div>
+        <div class="sc-sub">Подтв. + завершённые</div>
+        <i class="fa-solid fa-money-bill sc-ico"></i>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#60a5fa;"></div>
+        <div class="sc-lbl">Средний чек</div>
+        <div class="sc-val" style="font-size:20px;">{{ avg_check|floatformat:0 }} ₸</div>
+        <div class="sc-sub">На бронирование</div>
+        <i class="fa-solid fa-chart-bar sc-ico"></i>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#f43f5e;"></div>
+        <div class="sc-lbl">% отмен</div>
+        <div class="sc-val" style="color:#f43f5e;">{{ cancel_pct }}%</div>
+        <div class="sc-sub">Отменённые брони</div>
+        <i class="fa-solid fa-ban sc-ico"></i>
+    </div>
+    <div class="sc">
+        <div class="sc-bar" style="background:#a78bfa;"></div>
+        <div class="sc-lbl">Активных сейчас</div>
+        <div class="sc-val">{{ active_now }}</div>
+        <div class="sc-sub">Гостей в отелях</div>
+        <i class="fa-solid fa-door-open sc-ico"></i>
+    </div>
+</div>
+
+<!-- Графики: выручка + средний чек -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+    <div class="card-d">
+        <div class="chart-pad">
+            <div class="card-lbl">
+                <span class="lbl-dot" style="background:#f0b429;"></span>
+                Выручка по месяцам (₸)
+            </div>
+            <canvas id="revenueChart" height="95"></canvas>
+        </div>
+    </div>
+    <div class="card-d">
+        <div class="chart-pad">
+            <div class="card-lbl">
+                <span class="lbl-dot" style="background:#60a5fa;"></span>
+                Средняя цена/ночь по месяцам — сезонность
+            </div>
+            <canvas id="avgPriceChart" height="95"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Графики: отмены + источники + статусы -->
+<div style="display:grid;grid-template-columns:1fr 260px 260px;gap:12px;margin-bottom:22px;">
+    <div class="card-d">
+        <div class="chart-pad">
+            <div class="card-lbl">
+                <span class="lbl-dot" style="background:#f43f5e;"></span>
+                % отмен по месяцам
+            </div>
+            <canvas id="cancelChart" height="100"></canvas>
+        </div>
+    </div>
+    <div class="card-d">
+        <div class="chart-pad">
+            <div class="card-lbl">
+                <span class="lbl-dot" style="background:#a78bfa;"></span>
+                По источникам
+            </div>
+            <canvas id="sourceChart" height="160"></canvas>
+        </div>
+    </div>
+    <div class="card-d">
+        <div class="chart-pad">
+            <div class="card-lbl">
+                <span class="lbl-dot" style="background:#2dd4bf;"></span>
+                По статусам
+            </div>
+            <canvas id="statusChart" height="160"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Топ отелей + последние бронирования -->
+<div style="display:grid;grid-template-columns:320px 1fr;gap:12px;">
+
+    <!-- Топ отелей -->
+    <div class="card-d">
+        <div class="card-hd"><span class="card-hd-title">Топ отелей по выручке</span></div>
+        <table>
+            <thead>
+                <tr><th>Отель</th><th>Броней</th><th>Выручка</th></tr>
+            </thead>
+            <tbody>
+                {% for h in top_hotels %}
+                <tr>
+                    <td>
+                        <div style="font-weight:500;font-size:12.5px;color:var(--text);">{{ h.name }}</div>
+                        <div class="star-row">{% for i in "12345" %}{% if forloop.counter <= h.stars %}★{% else %}<span style="opacity:.2;">★</span>{% endif %}{% endfor %}</div>
+                    </td>
+                    <td style="color:var(--muted);font-size:12px;">{{ h.cnt|default:0 }}</td>
+                    <td><span class="money">{{ h.revenue|default:0|floatformat:0 }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Последние бронирования -->
+    <div class="card-d">
+        <div class="card-hd">
+            <span class="card-hd-title">Последние бронирования</span>
+            <a href="{% url 'bookings_list' %}" class="btn-out" style="font-size:11.5px;padding:4px 11px;">Все <i class="fa-solid fa-arrow-right" style="font-size:10px;"></i></a>
+        </div>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr><th>Гость</th><th>Отель / Номер</th><th>Заезд</th><th>Ночей</th><th>Сумма</th><th>Источник</th><th>Статус</th></tr>
+                </thead>
+                <tbody>
+                    {% for b in recent_bookings %}
+                    <tr>
+                        <td style="font-weight:500;font-size:12.5px;color:var(--text);white-space:nowrap;">{{ b.guest.full_name }}</td>
+                        <td>
+                            <div style="font-size:12px;color:var(--muted);">{{ b.room_type.hotel.name }}</div>
+                            <div style="font-size:11px;color:var(--hint);">{{ b.room_type.get_category_display }}</div>
+                        </td>
+                        <td style="font-size:12px;color:var(--muted);white-space:nowrap;">{{ b.check_in|date:"d.m.Y" }}</td>
+                        <td style="color:var(--muted);font-size:12px;">{{ b.nights }}</td>
+                        <td><span class="money">{{ b.total_amount|floatformat:0 }} ₸</span></td>
+                        <td><span class="src src-{{ b.source }}">{{ b.get_source_display }}</span></td>
+                        <td><span class="sb sb-{{ b.status }}">{{ b.get_status_display }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="empty-s"><i class="fa-solid fa-bed"></i>Нет данных</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+Chart.defaults.color = '#525f7f';
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.font.size = 11;
+
+const gridColor = 'rgba(255,255,255,.04)';
+const noGrid = { display: false };
+const axes = (yLabel) => ({
+    y: { beginAtZero: true, grid: { color: gridColor }, border: { color: 'transparent' }, ticks: { callback: v => yLabel ? `${v.toLocaleString()} ₸` : v } },
+    x: { grid: noGrid, border: { color: 'transparent' } }
+});
+
+// 1. Выручка
+fetch('{% url "api_revenue_by_month" %}').then(r=>r.json()).then(d=>{
+    new Chart('revenueChart', {
+        type: 'bar',
+        data: {
+            labels: d.labels,
+            datasets: [{
+                label: 'Выручка', data: d.data,
+                backgroundColor: 'rgba(240,180,41,.7)',
+                borderRadius: 4, borderSkipped: false,
+                hoverBackgroundColor: '#f0b429',
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: axes(true) }
+    });
+});
+
+// 2. Средняя цена / сезонность
+fetch('{% url "api_avg_price_by_month" %}').then(r=>r.json()).then(d=>{
+    new Chart('avgPriceChart', {
+        type: 'line',
+        data: {
+            labels: d.labels,
+            datasets: [{
+                label: 'Средняя цена', data: d.data,
+                borderColor: '#60a5fa', backgroundColor: 'rgba(96,165,250,.07)',
+                tension: 0.45, fill: true,
+                pointBackgroundColor: '#60a5fa', pointRadius: 3, pointHoverRadius: 5, borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false },
+                tooltip: { callbacks: { label: ctx => `${ctx.raw.toLocaleString()} ₸` } }
+            },
+            scales: axes(true)
+        }
+    });
+});
+
+// 3. % отмен
+fetch('{% url "api_cancellations" %}').then(r=>r.json()).then(d=>{
+    new Chart('cancelChart', {
+        type: 'bar',
+        data: {
+            labels: d.labels,
+            datasets: [
+                {
+                    label: 'Всего броней', data: d.total,
+                    backgroundColor: 'rgba(96,165,250,.25)',
+                    borderRadius: 3, borderSkipped: false, yAxisID: 'y',
+                },
+                {
+                    label: '% отмен', data: d.cancel_pct,
+                    type: 'line',
+                    borderColor: '#f43f5e', backgroundColor: 'transparent',
+                    tension: 0.4, pointBackgroundColor: '#f43f5e',
+                    pointRadius: 3, borderWidth: 2, yAxisID: 'y1',
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { padding: 12, boxWidth: 10 } } },
+            scales: {
+                y:  { beginAtZero: true, grid: { color: gridColor }, border: { color: 'transparent' } },
+                y1: { beginAtZero: true, position: 'right', grid: noGrid, border: { color: 'transparent' }, ticks: { callback: v => `${v}%` } },
+                x:  { grid: noGrid, border: { color: 'transparent' } }
+            }
+        }
+    });
+});
+
+// 4. Источники
+fetch('{% url "api_bookings_by_source" %}').then(r=>r.json()).then(d=>{
+    new Chart('sourceChart', {
+        type: 'doughnut',
+        data: {
+            labels: d.labels,
+            datasets: [{ data: d.data, backgroundColor: ['#f0b429','#60a5fa','#f43f5e','#2dd4bf','#a78bfa'], borderWidth: 0, hoverOffset: 4 }]
+        },
+        options: { responsive: true, cutout: '66%', plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 }, boxWidth: 10 } } } }
+    });
+});
+
+// 5. Статусы
+fetch('{% url "api_bookings_by_status" %}').then(r=>r.json()).then(d=>{
+    new Chart('statusChart', {
+        type: 'doughnut',
+        data: {
+            labels: d.labels,
+            datasets: [{ data: d.data, backgroundColor: ['#60a5fa','#f43f5e','#2dd4bf','#a78bfa'], borderWidth: 0, hoverOffset: 4 }]
+        },
+        options: { responsive: true, cutout: '66%', plugins: { legend: { position: 'bottom', labels: { padding: 12, font: { size: 11 }, boxWidth: 10 } } } }
+    });
+});
+</script>
+{% endblock %}

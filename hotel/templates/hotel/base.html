@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HotelStats{% endblock %} — Аналитика</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg:        #08090f;
+            --bg-card:   #0e1118;
+            --bg-up:     #131720;
+            --bg-hover:  #181e2b;
+            --gold:      #f0b429;
+            --gold-dim:  #d99f20;
+            --gold-glow: rgba(240,180,41,.1);
+            --teal:      #2dd4bf;
+            --red:       #f43f5e;
+            --blue:      #60a5fa;
+            --purple:    #a78bfa;
+            --text:      #d8e0f0;
+            --muted:     #525f7f;
+            --hint:      #2c3448;
+            --line:      #141b28;
+            --line-hi:   #1f2d44;
+            --topbar-h:  54px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 13.5px;
+            min-height: 100vh;
+        }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 400;
+            height: var(--topbar-h);
+            background: rgba(8,9,15,.92);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--line);
+            display: flex; align-items: center; padding: 0 22px; gap: 10px;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-shrink: 0; }
+        .brand-gem {
+            width: 32px; height: 32px; border-radius: 9px;
+            background: var(--gold); color: var(--bg);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px;
+        }
+        .brand-txt { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+        .brand-txt span { color: var(--gold); }
+        .v-sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
+        .topnav { display: flex; gap: 1px; }
+        .topnav a {
+            display: flex; align-items: center; gap: 6px; padding: 5px 12px;
+            border-radius: 7px; color: var(--muted); text-decoration: none;
+            font-size: 13px; font-weight: 500; transition: all .15s; white-space: nowrap;
+        }
+        .topnav a i { font-size: 12px; }
+        .topnav a:hover { color: var(--text); background: var(--bg-up); }
+        .topnav a.on { color: var(--gold); background: var(--gold-glow); }
+        .topbar-r { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+        .user-chip {
+            display: flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px;
+            background: var(--bg-up); border: 1px solid var(--line);
+            border-radius: 20px; text-decoration: none; color: var(--muted);
+            font-size: 12px; font-weight: 500; transition: all .15s;
+        }
+        .user-chip:hover { border-color: var(--line-hi); color: var(--text); }
+        .u-ava {
+            width: 24px; height: 24px; border-radius: 50%;
+            background: var(--gold-glow); border: 1px solid rgba(240,180,41,.4);
+            color: var(--gold); font-size: 10px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* ── PAGE WRAP ── */
+        #pw {
+            padding-top: calc(var(--topbar-h) + 22px);
+            padding: calc(var(--topbar-h) + 22px) 22px 48px;
+            max-width: 1340px; margin: 0 auto;
+        }
+
+        /* ── PAGE HEADER ── */
+        .ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+        .ph-title { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -.4px; }
+        .ph-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+
+        /* ── STAT GRID ── */
+        .sg { display: grid; grid-template-columns: repeat(5,1fr); gap: 10px; margin-bottom: 18px; }
+        .sc {
+            background: var(--bg-card); border: 1px solid var(--line);
+            border-radius: 11px; padding: 16px 18px; position: relative; overflow: hidden;
+            transition: border-color .2s;
+        }
+        .sc:hover { border-color: var(--line-hi); }
+        .sc-bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+        .sc-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--hint); margin-bottom: 9px; }
+        .sc-val { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; letter-spacing: -.5px; }
+        .sc-sub { font-size: 11px; color: var(--muted); margin-top: 5px; }
+        .sc-ico { position: absolute; right: 14px; bottom: 11px; font-size: 20px; opacity: .07; }
+
+        /* ── CARDS ── */
+        .card-d {
+            background: var(--bg-card); border: 1px solid var(--line);
+            border-radius: 11px; overflow: hidden;
+        }
+        .card-hd {
+            padding: 13px 18px; border-bottom: 1px solid var(--line);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .card-hd-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
+        .card-lbl {
+            font-size: 10px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: .1em; color: var(--hint); margin-bottom: 13px;
+            display: flex; align-items: center; gap: 7px;
+        }
+        .lbl-dot { width: 5px; height: 5px; border-radius: 50%; }
+        .chart-pad { padding: 18px 20px; }
+
+        /* ── TABLE ── */
+        table { width: 100%; border-collapse: collapse; }
+        thead th {
+            padding: 9px 14px; font-size: 10px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: .1em;
+            color: var(--hint); background: var(--bg-up);
+            border-bottom: 1px solid var(--line); white-space: nowrap;
+        }
+        tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: var(--bg-up); }
+
+        /* ── STATUS BADGES ── */
+        .sb {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 8px; border-radius: 4px;
+            font-size: 11px; font-weight: 600;
+        }
+        .sb::before { content: ''; width: 4px; height: 4px; border-radius: 50%; }
+        .sb-confirmed { background: rgba(96,165,250,.1); color: #60a5fa; }
+        .sb-confirmed::before { background: #60a5fa; }
+        .sb-completed { background: rgba(45,212,191,.1); color: #2dd4bf; }
+        .sb-completed::before { background: #2dd4bf; }
+        .sb-cancelled { background: rgba(244,63,94,.1); color: #f43f5e; }
+        .sb-cancelled::before { background: #f43f5e; }
+        .sb-no_show { background: rgba(167,139,250,.1); color: #a78bfa; }
+        .sb-no_show::before { background: #a78bfa; }
+
+        /* ── SOURCE CHIPS ── */
+        .src { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+        .src-direct   { background: rgba(240,180,41,.1); color: var(--gold); }
+        .src-booking  { background: rgba(96,165,250,.1); color: #60a5fa; }
+        .src-airbnb   { background: rgba(244,63,94,.1); color: #f43f5e; }
+        .src-expedia  { background: rgba(45,212,191,.1); color: #2dd4bf; }
+        .src-agent    { background: rgba(167,139,250,.1); color: #a78bfa; }
+
+        /* ── BUTTONS ── */
+        .btn-g {
+            background: var(--gold); color: var(--bg); border: none;
+            border-radius: 7px; padding: 7px 15px; font-size: 12.5px; font-weight: 700;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+            text-decoration: none; transition: background .15s;
+        }
+        .btn-g:hover { background: var(--gold-dim); color: var(--bg); }
+        .btn-out {
+            background: transparent; color: var(--muted); border: 1px solid var(--line);
+            border-radius: 7px; padding: 6px 13px; font-size: 12.5px; font-weight: 500;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+            text-decoration: none; transition: all .15s;
+        }
+        .btn-out:hover { border-color: var(--line-hi); color: var(--text); background: var(--bg-up); }
+        .btn-sm-e {
+            background: transparent; color: var(--muted); border: 1px solid var(--line);
+            border-radius: 5px; padding: 3px 9px; font-size: 11.5px; font-weight: 500;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+            text-decoration: none; transition: all .15s;
+        }
+        .btn-sm-e:hover { color: var(--gold); border-color: rgba(240,180,41,.4); }
+        .btn-sm-d {
+            background: transparent; color: var(--red); border: 1px solid rgba(244,63,94,.25);
+            border-radius: 5px; padding: 3px 9px; font-size: 11.5px; font-weight: 500;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+            text-decoration: none; transition: all .15s;
+        }
+        .btn-sm-d:hover { background: rgba(244,63,94,.08); border-color: var(--red); color: var(--red); }
+
+        /* ── FORM ── */
+        .form-panel { background: var(--bg-card); border: 1px solid var(--line); border-radius: 11px; padding: 26px; }
+        .ff { margin-bottom: 16px; }
+        .ff label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 5px; }
+        .fi {
+            width: 100%; background: var(--bg-up); border: 1px solid var(--line);
+            border-radius: 7px; color: var(--text); font-size: 13.5px; font-family: inherit;
+            padding: 8px 11px; outline: none; transition: border-color .15s; appearance: none;
+        }
+        .fi:focus { border-color: rgba(240,180,41,.5); }
+        .fi::placeholder { color: var(--hint); }
+        select.fi { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23525f7f' d='M5 6L0 0h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+        textarea.fi { resize: vertical; min-height: 72px; }
+        .fi-err { font-size: 11px; color: var(--red); margin-top: 3px; }
+
+        /* ── FILTER BAR ── */
+        .fb { background: var(--bg-card); border: 1px solid var(--line); border-radius: 11px; padding: 14px 18px; margin-bottom: 14px; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+        .fg { display: flex; flex-direction: column; gap: 4px; min-width: 130px; }
+        .fg label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--hint); }
+
+        /* ── PAGINATION ── */
+        .pag { display: flex; gap: 3px; justify-content: center; margin-top: 16px; }
+        .pag a, .pag span {
+            width: 30px; height: 30px; border-radius: 6px; display: flex;
+            align-items: center; justify-content: center; font-size: 12.5px;
+            font-weight: 500; text-decoration: none; color: var(--muted);
+            border: 1px solid var(--line); background: var(--bg-card); transition: all .15s;
+        }
+        .pag a:hover { border-color: var(--line-hi); color: var(--text); }
+        .pag .cur { border-color: rgba(240,180,41,.5); color: var(--gold); background: var(--gold-glow); }
+
+        /* ── MISC ── */
+        .money { font-family: 'Courier New', monospace; font-size: 12.5px; color: var(--gold); font-weight: 600; }
+        .dim { color: var(--muted); }
+        .hint { color: var(--hint); }
+        .alert-ok { padding: 9px 14px; border-radius: 7px; margin-bottom: 14px; font-size: 13px; display: flex; align-items: center; gap: 7px; background: rgba(45,212,191,.08); border: 1px solid rgba(45,212,191,.15); color: var(--teal); }
+        .alert-err { padding: 9px 14px; border-radius: 7px; margin-bottom: 14px; font-size: 13px; display: flex; align-items: center; gap: 7px; background: rgba(244,63,94,.08); border: 1px solid rgba(244,63,94,.15); color: var(--red); }
+        .empty-s { padding: 50px 20px; text-align: center; color: var(--hint); }
+        .empty-s i { font-size: 26px; margin-bottom: 8px; display: block; opacity: .3; }
+        .star-row { color: var(--gold); font-size: 11px; letter-spacing: 1px; }
+
+        @media (max-width: 1000px) { .sg { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 700px) { .topnav a span { display: none; } }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<header class="topbar">
+    <a href="{% url 'dashboard' %}" class="brand">
+        <div class="brand-gem"><i class="fa-solid fa-gem"></i></div>
+        <span class="brand-txt">Hotel<span>Stats</span></span>
+    </a>
+    <div class="v-sep"></div>
+    <nav class="topnav">
+        <a href="{% url 'dashboard' %}"     class="{% if request.resolver_match.url_name == 'dashboard' %}on{% endif %}">
+            <i class="fa-solid fa-chart-line"></i><span>Аналитика</span>
+        </a>
+        <a href="{% url 'bookings_list' %}" class="{% if 'booking' in request.resolver_match.url_name %}on{% endif %}">
+            <i class="fa-solid fa-bed"></i><span>Бронирования</span>
+        </a>
+        <a href="{% url 'guests_list' %}"   class="{% if request.resolver_match.url_name == 'guests_list' %}on{% endif %}">
+            <i class="fa-solid fa-user-tie"></i><span>Гости</span>
+        </a>
+        <a href="{% url 'hotels_list' %}"   class="{% if request.resolver_match.url_name == 'hotels_list' %}on{% endif %}">
+            <i class="fa-solid fa-building"></i><span>Отели</span>
+        </a>
+        <a href="/admin/"><i class="fa-solid fa-terminal"></i><span>Admin</span></a>
+    </nav>
+    <div class="topbar-r">
+        <a href="{% url 'logout' %}" class="user-chip">
+            <div class="u-ava">{{ user.username|slice:":1"|upper }}</div>
+            {{ user.username }}
+        </a>
+    </div>
+</header>
+
+<main id="pw">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="{% if 'error' in message.tags %}alert-err{% else %}alert-ok{% endif %}">
+            <i class="fa-solid fa-{% if 'error' in message.tags %}exclamation-circle{% else %}circle-check{% endif %}"></i>
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+</main>
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
